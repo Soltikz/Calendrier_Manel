@@ -206,10 +206,59 @@ const BONS = [
   {i:"agenda", t:"Une journée rien qu'à nous", d:"Le grand final : une journée entière tous les deux, du réveil au coucher. On choisit le programme ensemble à l'avance, et tu as le dernier mot."},
 ];
 
-const TAQUINERIES = [
-  "Pas touche", "Même pas un petit indice", "Patience Manel…", "Tricheuse…",
-  "Ça se mérite", "Reviens le {n} décembre", "Secoue pas, ça va rien changer", "Non non non",
-];
+// {n} = numéro de la case, {nom} = prénom, {j} = nombre de jours à attendre
+const TAQUINERIES = {
+  // pour n'importe quelle case verrouillée
+  general: [
+    "Pas touche", "Même pas un petit indice", "Patience {nom}…", "Tricheuse…",
+    "Ça se mérite", "Reviens le {n} décembre", "Secoue pas, ça va rien changer", "Non non non",
+    "Curieuse, va ! 😏", "Je t'ai vue venir…", "Bien essayé, {nom}",
+    "Chaque chose en son temps ♥", "Cette case est sous haute surveillance",
+    "L'impatience est un vilain défaut… mais j'adore ça",
+    "Ça va être bien, je te le promets", "Tu auras tout, mais pas aujourd'hui",
+    "Tu peux me supplier, ça ne marchera pas",
+    "Mmh… ça sent la surprise ici", "Je n'ai rien dit, je n'ai rien vu",
+    "Cette case a besoin d'un peu de mystère",
+    "Je savais que tu essaierais 😄", "Rien à voir ici, circulez",
+    "Plus tu attends, plus c'est bon", "Même en insistant, la case reste fermée",
+    "Tu veux savoir, hein ? Moi je sais, et je ne dis rien",
+    "Pense à autre chose… (impossible, je sais)", "Ce bon t'attend, sois patiente",
+    "Si tu tapes encore, j'ajoute un jour d'attente", "Elle est fermée à clé, et la clé est cachée",
+  ],
+  // la case de demain
+  demain: [
+    "Demain, promis ♥", "Plus qu'un dodo !", "Demain, {nom}… demain.",
+    "Presque ! Patience, une nuit seulement", "Celle-là, c'est pour demain, elle se prépare",
+  ],
+  // une case lointaine (7 jours ou plus)
+  loin: [
+    "Oh là, tu vises loin ! Encore {j} jours", "Encore {j} jours à tenir, courage 😏",
+    "Celle-là, il faudra attendre {j} jours", "Tu es trop pressée, {nom} : {j} jours à patienter",
+    "Gourmande ! Il y en a pour {j} jours", "Chaque jour sa surprise, pas de raccourci",
+    "Je n'avais pas prévu que tu serais si curieuse… {j} jours quand même",
+  ],
+  // avant le 1er décembre
+  avant: [
+    "On n'est même pas encore en décembre !", "Du calme {nom}, ça commence le 1er",
+    "Trop tôt, bien trop tôt…", "Le calendrier n'est pas encore ouvert, curieuse",
+    "Rendez-vous le 1er décembre ♥", "Aucune case avant décembre, c'est la règle",
+  ],
+};
+let lastTaq = "";
+function taquinerie(n){
+  let pool;
+  if (beforeDec) pool = TAQUINERIES.avant.concat(TAQUINERIES.general);
+  else {
+    const j = n - T.d;
+    pool = j === 1 ? TAQUINERIES.demain.concat(TAQUINERIES.demain, TAQUINERIES.general)
+         : j >= 7  ? TAQUINERIES.loin.concat(TAQUINERIES.general)
+         : TAQUINERIES.general;
+  }
+  let msg, tries = 0;
+  do { msg = pool[Math.floor(Math.random()*pool.length)]; } while (msg === lastTaq && ++tries < 10);
+  lastTaq = msg;
+  return msg.replace(/\{n\}/g, n).replace(/\{nom\}/g, CONFIG.prenomElle).replace(/\{j\}/g, n - T.d);
+}
 /* ========================== */
 
 /* --- Doodles (aucun ne dévoile le cadeau) --- */
@@ -402,7 +451,7 @@ function onCard(n){
     c.querySelector(".inner").animate(
       [{transform:"translateX(0)"},{transform:"translateX(-7px) rotate(-2deg)"},{transform:"translateX(7px) rotate(2deg)"},{transform:"translateX(-4px)"},{transform:"translateX(0)"}],
       {duration:380});
-    toast(TAQUINERIES[Math.floor(Math.random()*TAQUINERIES.length)].replace("{n}",n));
+    toast(taquinerie(n));
     return;
   }
   if (!opened.has(n)){
@@ -437,7 +486,7 @@ let toastTimer;
 function toast(msg){
   const t = document.getElementById("toast");
   t.textContent = msg; t.classList.add("show");
-  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"),1800);
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"),2600);
 }
 
 /* --- Ticket --- */
